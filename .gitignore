@@ -1,0 +1,17 @@
+# Unredacted evidence: never commit
+baseline/raw/
+
+# Scanner outputs (contain account IDs, ARNs)
+output/
+prowler-output/
+scoutsuite-report/
+
+# Credentials and env
+.env
+.aws/
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+.venv/
