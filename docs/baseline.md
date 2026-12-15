@@ -21,6 +21,7 @@ Before planting any test misconfigurations, I audited and cleaned the AWS accoun
 | KMS (ap-south-1) | One customer-managed key with no dependent resources (no S3 buckets, EBS volumes, snapshots, or Glue catalog entries) | ~$1/month for nothing once credits run out |
 | Security groups (ap-south-1) | 6 non-default groups from earlier labs, unattached (including `launch-wizard-*` groups) | Unused groups, typically created with SSH open, that would surface as noise in scans |
 | Default security groups | Present in every region; checked ap-south-1 and us-east-1 | Default rule (inbound from itself only) — acceptable, not changed |
+| EC2 key pairs (ap-south-1) | 3 key pairs from earlier labs, unused | Stale SSH credentials; private keys may persist on local machines |
 
 Billing showed a small KMS charge offset by credits; a $5 monthly budget with 85% actual, 100% actual, and 100% forecasted alerts was already in place.
 
@@ -32,6 +33,9 @@ Billing showed a small KMS charge offset by credits; a $5 monthly budget with 85
 4. **KMS key scheduled for deletion with a 30-day window.** Deleting a key makes anything encrypted with it permanently unreadable, so dependencies were checked first. The maximum waiting period was chosen because keys pending deletion aren't billed, so the safety margin is free.
 5. **Security groups deleted** after confirming no instances or network interfaces used them.
 6. **Evidence preserved** (credential report, security group export, a sample managed policy) in a git-ignored folder before any deletion.
+7. **Deleted the 3 EC2 key pairs** (missed in the first inventory pass — a manual checklist is only as complete as the list it checks against).
+8. **Replaced long-term keys with IAM Identity Center.** Two permission sets: `cspm-admin` (AdministratorAccess) for planting and teardown, `cspm-scanner` (SecurityAudit + ViewOnlyAccess) for all scanning. Verified the scanner role is denied `ec2:CreateSecurityGroup` (implicit deny). Single-Region instance chosen to avoid a customer-managed KMS key.
+9. **Credential exposure incident.** The legacy secret key was shown in a screenshot while asking for help. The key was already inactive; the user and key were deleted immediately and the local credentials file removed. The machine now holds no long-term AWS credentials.
 
 ## Scanner design notes
 
@@ -44,5 +48,5 @@ Billing showed a small KMS charge offset by credits; a $5 monthly budget with 85
 ## Open items
 
 - [ ] Register a backup TOTP device for root MFA, independent of the Google account
-- [ ] Set up IAM Identity Center (`cspm-admin` and `cspm-scanner` permission sets)
-- [ ] Remove the legacy local CLI profile and delete the personal CLI user once SSO works
+- [x] Set up IAM Identity Center (`cspm-admin` and `cspm-scanner` permission sets)
+- [x] Remove the legacy local CLI profile and delete the personal CLI user once SSO works
