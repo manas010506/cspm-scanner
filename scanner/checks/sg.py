@@ -1,5 +1,6 @@
-from scanner.models import Severity
+from scanner.models import Result, Severity, Status
 ADMIN_PORTS = [22, 3389, 3306, 5432, 1433, 27017, 6379]
+SEVERITY_RANK = {Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 
 WORLD_V4 = "0.0.0.0/0"
 WORLD_V6 = "::/0"
@@ -43,9 +44,58 @@ def rule_severity(permission):
 
     return Severity.LOW
 
+def describe_rule(permission, source):
+    protocol = permission.get("IpProtocol")
+    if protocol == "-1":
+        return f"all traffic from {source}"
+    from_port = permission.get("FromPort")
+    to_port = permission.get("ToPort")
+    ports = str(from_port) if from_port == to_port else f"{from_port}-{to_port}"
+    return f"{protocol}/{ports} from {source}"
+
+def check_security_groups(session, region, account_id):
+    results = []
+
+    for sg in list_security_groups(session, region):
+        evidence = []
+        worst = None
+
+        for perm in sg["IpPermissions"]:
+            sources = world_open_sources(perm)
+            if not sources:          # blank 1: skip rules that aren't world-open
+                continue
+
+            severity = rule_severity(perm)
+            for source in sources:
+                evidence.append(describe_rule(perm, source))
+
+            if worst is None or SEVERITY_RANK[severity] > SEVERITY_RANK[worst]:  # blank 2: is this rule worse than the worst so far?
+                worst = severity
+
+        status = status = Status.FAIL if evidence else Status.PASS   # blank 3: when is it a FAIL?
+
+        results.append(Result(
+            check_id="SG-001",
+            status=status,
+            region=region,
+            account_id=account_id,
+            severity=worst,
+            resource_id=sg["GroupId"],
+            resource_name=sg["GroupName"],
+            resource_arn=sg.get("SecurityGroupArn"),
+            evidence=evidence,
+        ))
+
+    return results
+
+    
+
+
+
+
 if __name__ == "__main__":
     import boto3
     session = boto3.Session(profile_name="cspm-scanner")
-    for sg in list_security_groups(session, "ap-south-1"):
-        for perm in sg["IpPermissions"]:
-            print(sg["GroupName"], world_open_sources(perm), rule_severity(perm))
+    account_id = session.client("sts").get_caller_identity()["Account"]
+    for r in check_security_groups(session, "ap-south-1", account_id):
+        print(r.status.value, r.severity.value if r.severity else "-", r.resource_name, r.evidence)
