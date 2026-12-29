@@ -7,13 +7,19 @@ class Status(str,Enum):
     FAIL = "FAIL"
     ERROR = "ERROR"
 
+class Severity(str,Enum):
+    CRITICAL = "CRITICAL"
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+
 @dataclass
 class Result:
     check_id: str
     status: Status
     region: str
     account_id: str
-    severity: Optional[str] = None
+    severity: Optional[Severity] = None
     resource_id: Optional[str] = None
     resource_name: Optional[str] = None
     resource_arn: Optional[str] = None
@@ -21,6 +27,9 @@ class Result:
 
     def __post_init__(self):
         self.status = Status(self.status)
+
+        if self.severity is not None:
+            self.severity = Severity(self.severity)
 
 
 if __name__ == "__main__":
