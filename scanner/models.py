@@ -6,6 +6,7 @@ class Status(str,Enum):
     PASS = "PASS"
     FAIL = "FAIL"
     ERROR = "ERROR"
+    MANUAL = "MANUAL"
 
 class Severity(str,Enum):
     CRITICAL = "CRITICAL"
@@ -31,14 +32,24 @@ class Result:
         if self.severity is not None:
             self.severity = Severity(self.severity)
 
+        if self.status is Status.FAIL and self.severity is None:
+            raise ValueError(f"{self.check_id}: FAIL result must have a severity")
+
+        if self.status in (Status.PASS, Status.ERROR) and self.severity is not None:
+            raise ValueError(f"{self.check_id}: {self.status.value} result must not have a severity")
+
+        
+
 
 if __name__ == "__main__":
     r = Result(check_id="SG-001", status=Status.FAIL, region="ap-south-1", account_id="XXXX",
-               severity="HIGH", resource_id="sg-123", resource_name="gt-ssh-world",evidence=["tcp/22 from 0.0.0.0/0"])
+               severity=Severity.HIGH, resource_id="sg-123", resource_name="gt-ssh-world",evidence=["tcp/22 from 0.0.0.0/0"])
     print(r)
 
     e = Result(check_id="S3-001", status=Status.ERROR, region="global", account_id="XXXX")
     print(e)
+
+
 
 
 
