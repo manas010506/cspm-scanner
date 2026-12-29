@@ -15,3 +15,5 @@ scoutsuite-report/
 __pycache__/
 *.pyc
 .venv/
+# VS Code Code Runner
+tempCodeRunnerFile.py

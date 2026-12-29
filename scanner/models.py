@@ -1,0 +1,35 @@
+from dataclasses import dataclass, field
+from typing import Optional
+from enum import Enum
+
+class Status(str,Enum):
+    PASS = "PASS"
+    FAIL = "FAIL"
+    ERROR = "ERROR"
+
+@dataclass
+class Result:
+    check_id: str
+    status: Status
+    region: str
+    account_id: str
+    severity: Optional[str] = None
+    resource_id: Optional[str] = None
+    resource_name: Optional[str] = None
+    resource_arn: Optional[str] = None
+    evidence: list[str] = field(default_factory=list)
+
+    def __post_init__(self):
+        self.status = Status(self.status)
+
+
+if __name__ == "__main__":
+    r = Result(check_id="SG-001", status=Status.FAIL, region="ap-south-1", account_id="XXXX",
+               severity="HIGH", resource_id="sg-123", resource_name="gt-ssh-world",evidence=["tcp/22 from 0.0.0.0/0"])
+    print(r)
+
+    e = Result(check_id="S3-001", status=Status.ERROR, region="global", account_id="XXXX")
+    print(e)
+
+
+
