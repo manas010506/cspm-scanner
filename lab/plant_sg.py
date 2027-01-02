@@ -89,6 +89,7 @@ def main():
             "IpRanges": [{"CidrIp": "0.0.0.0/0"}],
         }),
         ("SG-F6", "gt-https-world", "HTTPS open to the world", world_v4(443, 443)),
+        ("SG-F7", "gt-telnet-world", "Telnet open to the world", world_v4(23, 23)),
         ("SG-P1", "gt-ssh-myip", "SSH from a single /32 only", {
             "IpProtocol": "tcp", "FromPort": 22, "ToPort": 22,
             "IpRanges": [{"CidrIp": f"{my_ip}/32"}],

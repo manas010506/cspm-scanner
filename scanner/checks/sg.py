@@ -1,6 +1,6 @@
 from scanner.models import Result, Severity, Status
 from botocore.exceptions import ClientError
-ADMIN_PORTS = [22, 3389, 3306, 5432, 1433, 27017, 6379]
+ADMIN_PORTS = [20, 21, 22, 23, 3389, 3306, 5432, 1433, 27017, 6379]
 SEVERITY_RANK = {Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 
 WORLD_V4 = "0.0.0.0/0"
