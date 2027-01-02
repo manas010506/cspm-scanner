@@ -86,9 +86,11 @@ Admin/DB port list for D3: 22, 3389, 3306, 5432, 1433, 27017, 6379.
 
 ## Open questions
 
-- [ ] Unattached customer-managed policies with `*:*`: finding or not? (CIS focuses on attached policies.)
-- [ ] Fill in the CIS v5.0.0 control ID for each check from the official PDF
-- [ ] Severity rubric: write one sentence defining CRITICAL / HIGH / MEDIUM / LOW
+- [ ] SG: prefix-list sources (PrefixListIds) are not evaluated; should become MANUAL
+- [x] SG: protocols with no ports (e.g. ESP "50") crashed the port comparison; now return LOW
+- [ ] SG: only one region scanned; runner must loop over enabled regions
+- [ ] SG: reports misconfiguration, not exposure (does not check attachment)
+- [ ] SG: exact-match on 0.0.0.0/0 and ::/0 misses equivalent broad ranges (e.g. 0.0.0.0/1 + 128.0.0.0/1)
 
 ## Results (filled after scanning)
 

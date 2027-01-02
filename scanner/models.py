@@ -15,6 +15,13 @@ class Severity(str,Enum):
     LOW = "LOW"
 
 @dataclass
+class CheckInfo:
+    title: str
+    cis_id: str
+    risk: str
+    remediation: str
+
+@dataclass
 class Result:
     check_id: str
     status: Status

@@ -1,4 +1,5 @@
 from scanner.models import Result, Severity, Status
+from botocore.exceptions import ClientError
 ADMIN_PORTS = [22, 3389, 3306, 5432, 1433, 27017, 6379]
 SEVERITY_RANK = {Severity.LOW: 1, Severity.MEDIUM: 2, Severity.HIGH: 3, Severity.CRITICAL: 4}
 
@@ -34,9 +35,13 @@ def rule_severity(permission):
 
     if protocol == "-1":
         return Severity.CRITICAL
+    
 
     from_port = permission.get("FromPort")
     to_port = permission.get("ToPort")
+
+    if from_port is None or to_port is None:
+        return Severity.LOW
 
     for port in ADMIN_PORTS:
         if from_port <= port <= to_port :
@@ -48,31 +53,47 @@ def describe_rule(permission, source):
     protocol = permission.get("IpProtocol")
     if protocol == "-1":
         return f"all traffic from {source}"
+
     from_port = permission.get("FromPort")
     to_port = permission.get("ToPort")
+    if from_port is None or to_port is None:
+        return f"protocol {protocol} from {source}"
+
     ports = str(from_port) if from_port == to_port else f"{from_port}-{to_port}"
     return f"{protocol}/{ports} from {source}"
 
 def check_security_groups(session, region, account_id):
     results = []
 
-    for sg in list_security_groups(session, region):
+    try:
+        groups = list_security_groups(session,region)      # the call that can fail
+    except ClientError as err:
+        return [Result(
+            check_id="SG-001",
+            status=Status.ERROR,
+            region=region,
+            account_id=account_id,
+            evidence=[f'{err.response["Error"]["Code"]}: {err.response["Error"]["Message"]}'],
+        )]
+
+
+    for sg in groups:
         evidence = []
         worst = None
 
         for perm in sg["IpPermissions"]:
             sources = world_open_sources(perm)
-            if not sources:          # blank 1: skip rules that aren't world-open
+            if not sources:          
                 continue
 
             severity = rule_severity(perm)
             for source in sources:
                 evidence.append(describe_rule(perm, source))
 
-            if worst is None or SEVERITY_RANK[severity] > SEVERITY_RANK[worst]:  # blank 2: is this rule worse than the worst so far?
+            if worst is None or SEVERITY_RANK[severity] > SEVERITY_RANK[worst]:  
                 worst = severity
 
-        status = status = Status.FAIL if evidence else Status.PASS   # blank 3: when is it a FAIL?
+        status = Status.FAIL if evidence else Status.PASS  
 
         results.append(Result(
             check_id="SG-001",
@@ -89,10 +110,6 @@ def check_security_groups(session, region, account_id):
     return results
 
     
-
-
-
-
 if __name__ == "__main__":
     import boto3
     session = boto3.Session(profile_name="cspm-scanner")
