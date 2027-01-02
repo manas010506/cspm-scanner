@@ -94,4 +94,13 @@ Admin/DB port list for D3: 22, 3389, 3306, 5432, 1433, 27017, 6379.
 
 | ID | Expected | Mine | Prowler | ScoutSuite | Notes |
 |---|---|---|---|---|---|
-| | | | | | |
+| SG-F1 | FAIL HIGH | ✅ FAIL HIGH | ✅ port_22 HIGH | | Agree |
+| SG-F2 | FAIL HIGH | ✅ FAIL HIGH | ✅ port_3389 HIGH | | Both detect IPv6 ::/0 |
+| SG-F3 | FAIL HIGH | ✅ FAIL HIGH | ✅ mysql_3306 HIGH | | Agree |
+| SG-F4 | FAIL HIGH | ✅ FAIL HIGH | ✅ 4 findings (22, FTP 20/21, Telnet 23, high-risk) | | Prowler names FTP/Telnet in the range; my port list lacks 20/21/23 |
+| SG-F5 | FAIL CRITICAL | ✅ FAIL CRITICAL | ⚠️ all_ports HIGH | | Both FAIL; severity differs |
+| SG-F6 | FAIL LOW | ✅ FAIL LOW | ❌ PASS | | Prowler's any-port check only fails a group that is attached to a network interface, so an unused group with 443 open passes. Its port-specific checks (e.g. port 22) don't require that, so Prowler is inconsistent on unused groups. |
+| SG-P1 | PASS | ✅ PASS | ❌ any_port_from_ip MEDIUM | | Prowler flags any port open to a public IP address, even a single one, while my scanner treats a single /32 as restricted and only flags 0.0.0.0/0 and ::/0. |
+| SG-P2 | PASS | ✅ PASS | ✅ not flagged | | Agree |
+| SG-P3 | PASS | ✅ PASS | ❌ default_restrict_traffic HIGH | | Prowler checks the CIS rule that the default security group should have no rules, while my check only asks whether a group is open to the internet. |
+| EBS-A1 | FAIL | — (not built yet) | ✅ ebs_default_encryption HIGH | | Prowler confirms pre-planting state |
